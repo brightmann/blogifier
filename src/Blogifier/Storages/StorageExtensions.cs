@@ -38,6 +38,8 @@ public static class StorageExtensions
 
   public static WebApplication UseStorageStaticFiles(this WebApplication app)
   {
+    // Image-links-only mode never uploads or serves local files; the container filesystem is read-only.
+    if (app.Configuration.GetValue<bool>("Blogifier:ImageLinksOnly")) return app;
     var fileProviderRoot = Path.Combine(app.Environment.ContentRootPath, BlogifierConstant.StorageLocalRoot);
     if (!Directory.Exists(fileProviderRoot)) Directory.CreateDirectory(fileProviderRoot);
     app.UseStaticFiles(new StaticFileOptions
