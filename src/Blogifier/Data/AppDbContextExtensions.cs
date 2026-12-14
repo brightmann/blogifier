@@ -40,6 +40,22 @@ public static class AppDbContextExtensions
     }
     else if ("Postgres".Equals(provider, StringComparison.OrdinalIgnoreCase))
     {
+      if (Uri.TryCreate(connectionString, UriKind.Absolute, out var databaseUri) &&
+          (databaseUri.Scheme == "postgresql" || databaseUri.Scheme == "postgres"))
+      {
+        var login = databaseUri.UserInfo.Split(':', 2);
+        if (login.Length != 2) throw new InvalidOperationException("PostgreSQL URL requires a username and password.");
+        var pg = new Npgsql.NpgsqlConnectionStringBuilder
+        {
+          Host = databaseUri.Host,
+          Port = databaseUri.Port > 0 ? databaseUri.Port : 5432,
+          Database = Uri.UnescapeDataString(databaseUri.AbsolutePath.TrimStart('/')),
+          Username = Uri.UnescapeDataString(login[0]),
+          Password = Uri.UnescapeDataString(login[1]),
+          SslMode = Npgsql.SslMode.VerifyFull
+        };
+        connectionString = pg.ConnectionString;
+      }
       services.AddDbContext<AppDbContext, PostgresDbContext>(o => o.UseNpgsql(connectionString));
     }
     else
