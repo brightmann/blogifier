@@ -2,7 +2,6 @@
 @using System.Text;
 
 @inject IStringLocalizer<Resource> _localizer
-@inject IJSRuntime _jsRuntime
 @inject NavigationManager _navigation
 @inject IToaster _toaster
 @inject HttpClient _httpClient
@@ -23,7 +22,7 @@
         {
           <button type="button" class="btn btn-blogifier me-3 px-4" @onclick="() => PublishAsync()">@_localizer["save"]</button>
           <button type="button" class="btn btn-default me-auto" @onclick="() => UnpublishAsync()" @onclick:preventDefault>@_localizer["unpublish"]</button>
-          <button class="btn btn-link text-white me-1" @onclick="(() => RemoveAsync(Post.Id))">
+          <button class="btn btn-link text-white me-1" @onclick="() => _confirmDelete = true">
             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-trash" viewBox="0 0 16 16">
               <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0V6z" />
               <path fill-rule="evenodd" d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1v1zM4.118 4L4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4H4.118zM2.5 3V2h11v1h-11z" />
@@ -41,7 +40,7 @@
         {
           <button type="button" class="btn btn-blogifier me-3 px-4" @onclick="() => PublishAsync()">@_localizer["publish"]</button>
           <button type="button" class="btn btn-default me-auto" @onclick="() => SaveAsync()" @onclick:preventDefault>@_localizer["save"]</button>
-          <button class="btn btn-link  text-white" @onclick="(() => RemoveAsync(Post.Id))">
+          <button class="btn btn-link  text-white" @onclick="() => _confirmDelete = true">
             <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-trash" viewBox="0 0 16 16">
               <path d="M5.5 5.5A.5.5 0 0 1 6 6v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm2.5 0a.5.5 0 0 1 .5.5v6a.5.5 0 0 1-1 0V6a.5.5 0 0 1 .5-.5zm3 .5a.5.5 0 0 0-1 0v6a.5.5 0 0 0 1 0V6z" />
               <path fill-rule="evenodd" d="M14.5 3a1 1 0 0 1-1 1H13v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V4h-.5a1 1 0 0 1-1-1V2a1 1 0 0 1 1-1H6a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1h3.5a1 1 0 0 1 1 1v1zM4.118 4L4 4.059V13a1 1 0 0 0 1 1h6a1 1 0 0 0 1-1V4.059L11.882 4H4.118zM2.5 3V2h11v1h-11z" />
@@ -83,6 +82,14 @@
       </div>
     </div>
   </div>
+  @if (_confirmDelete)
+  {
+    <div class="alert alert-warning mx-3" role="alert">
+      <p class="mb-2">@_localizer["confirm-delete"]</p>
+      <button type="button" class="btn btn-danger me-2" @onclick="() => RemoveAsync(Post.Id)">@_localizer["delete"]</button>
+      <button type="button" class="btn btn-secondary" @onclick="() => _confirmDelete = false">@_localizer["cancel"]</button>
+    </div>
+  }
   <div class="easymde-wrapper">
     <textarea @ref="_textareaReference" tabindex="2" class="visually-hidden" placeholder="@_localizer["type-here"]"></textarea>
     <InputFile @ref="_inputFileReference" OnChange="@LoadImageFiles" style="display:none;" accept="image/*" />
@@ -95,6 +102,7 @@
   [Parameter] public EventCallback<PostEditorDto> OnSaveCallback { get; set; }
   [Parameter] public EventCallback<int> OnRemoveCallback { get; set; }
 
+  private bool _confirmDelete;
   private ElementReference? _textareaReference;
   private InputFile? _inputFileReference;
   private InputFile? _inputCovereference;
@@ -185,10 +193,8 @@
 
   protected async Task RemoveAsync(int id)
   {
-    if (await _jsRuntime.InvokeAsync<bool>("confirm", _localizer["confirm-delete"]))
-    {
-      await OnRemoveCallback.InvokeAsync(id);
-    }
+    _confirmDelete = false;
+    await OnRemoveCallback.InvokeAsync(id);
   }
 
   protected async Task ChangeCoverAsync()
