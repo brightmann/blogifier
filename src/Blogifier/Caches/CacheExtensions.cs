@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.DataProtection;
+using Blogifier.Data;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -15,9 +16,20 @@ public static class CacheExtensions
     if (string.IsNullOrEmpty(redisConnectionString))
     {
       services.AddDistributedMemoryCache();
-      var dataProtectionPath = Path.Combine(environment.ContentRootPath, "App_Data", "DataProtection-Keys");
-      var dataProtectionDirectory = new DirectoryInfo(dataProtectionPath);
-      services.AddDataProtection().PersistKeysToFileSystem(dataProtectionDirectory);
+      var provider = configuration.GetSection("Blogifier").GetValue<string>("DbProvider");
+      if ("Postgres".Equals(provider, System.StringComparison.OrdinalIgnoreCase))
+      {
+        // Containers have no durable filesystem: keep login keys in the same Postgres database.
+        var connectionString = AppDbContextExtensions.ResolvePostgresConnectionString(
+          configuration.GetSection("Blogifier").GetValue<string>("ConnString"), configuration);
+        services.AddDataProtection().PersistKeysToPostgres(connectionString);
+      }
+      else
+      {
+        var dataProtectionPath = Path.Combine(environment.ContentRootPath, "App_Data", "DataProtection-Keys");
+        var dataProtectionDirectory = new DirectoryInfo(dataProtectionPath);
+        services.AddDataProtection().PersistKeysToFileSystem(dataProtectionDirectory);
+      }
     }
     else
     {
