@@ -11,6 +11,8 @@ using Blogifier.Shared;
 using Blogifier.Storages;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.HttpOverrides;
+using Microsoft.AspNetCore.Http;
+using Microsoft.Extensions.Configuration;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.StaticFiles;
 using Microsoft.Extensions.DependencyInjection;
@@ -111,6 +113,20 @@ app.UseForwardedHeaders();
 app.UseBlazorFrameworkFiles();
 app.UseStaticFiles();
 app.UseStorageStaticFiles();
+if (builder.Configuration.GetValue<bool>("Blogifier:ImageLinksOnly"))
+{
+  app.Use(async (context, next) =>
+  {
+    if (context.Request.Path.StartsWithSegments("/api/storage") ||
+        context.Request.Path.StartsWithSegments("/api/import"))
+    {
+      context.Response.StatusCode = StatusCodes.Status403Forbidden;
+      await context.Response.WriteAsync("Uploads and media imports are disabled. Use external HTTPS image links.");
+      return;
+    }
+    await next(context);
+  });
+}
 app.UseCookiePolicy();
 app.UseRouting();
 app.UseRequestLocalization(new RequestLocalizationOptions()
