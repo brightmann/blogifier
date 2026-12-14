@@ -1,2 +1,0 @@
-CREATE TABLE IF NOT EXISTS posts (id INTEGER PRIMARY KEY, title TEXT NOT NULL, slug TEXT NOT NULL UNIQUE, body TEXT NOT NULL, cover TEXT NOT NULL DEFAULT '', published_at TEXT);
-CREATE INDEX IF NOT EXISTS posts_published ON posts (published_at DESC, id DESC);
