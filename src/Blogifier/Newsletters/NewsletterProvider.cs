@@ -1,4 +1,3 @@
-using AutoMapper;
 using Blogifier.Data;
 using Blogifier.Shared;
 using Microsoft.EntityFrameworkCore;
@@ -8,9 +7,8 @@ using System.Threading.Tasks;
 
 namespace Blogifier.Newsletters;
 
-public class NewsletterProvider(AppDbContext dbContext, IMapper mapper) : AppProvider<Newsletter, int>(dbContext)
+public class NewsletterProvider(AppDbContext dbContext) : AppProvider<Newsletter, int>(dbContext)
 {
-  private readonly IMapper _mapper = mapper;
 
   public async Task<IEnumerable<NewsletterDto>> GetItemsAsync()
   {
@@ -18,14 +16,14 @@ public class NewsletterProvider(AppDbContext dbContext, IMapper mapper) : AppPro
        .AsNoTracking()
        .Include(n => n.Post)
        .OrderByDescending(n => n.CreatedAt);
-    return await _mapper.ProjectTo<NewsletterDto>(query).ToListAsync();
+    return await query.SelectNewsletter().ToListAsync();
   }
 
   public async Task<NewsletterDto?> FirstOrDefaultByPostIdAsync(int postId)
   {
     var query = _dbContext.Newsletters
        .Where(m => m.PostId == postId);
-    return await _mapper.ProjectTo<NewsletterDto>(query).FirstOrDefaultAsync();
+    return await query.SelectNewsletter().FirstOrDefaultAsync();
   }
 
   public async Task AddAsync(int postId, bool success)

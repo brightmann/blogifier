@@ -1,4 +1,3 @@
-using AutoMapper;
 using Blogifier.Data;
 using Blogifier.Shared;
 using Microsoft.EntityFrameworkCore;
@@ -8,9 +7,8 @@ using System.Threading.Tasks;
 
 namespace Blogifier.Identity;
 
-public class UserProvider(IMapper mapper, AppDbContext dbContext)
+public class UserProvider(AppDbContext dbContext)
 {
-  private readonly IMapper _mapper = mapper;
   private readonly AppDbContext _dbContext = dbContext;
 
   public async Task<UserInfo> FindAsync(int id)
@@ -26,14 +24,14 @@ public class UserProvider(IMapper mapper, AppDbContext dbContext)
     var query = _dbContext.Users
       .AsNoTracking()
       .Where(m => m.Id == id);
-    return await _mapper.ProjectTo<UserDto>(query).FirstAsync();
+    return await query.SelectUser().FirstAsync();
   }
 
   public async Task<IEnumerable<UserInfoDto>> GetAsync()
   {
     var query = _dbContext.Users
       .AsNoTracking();
-    return await _mapper.ProjectTo<UserInfoDto>(query).ToListAsync();
+    return await query.SelectUserInfo().ToListAsync();
   }
 
   public async Task<UserInfoDto?> GetAsync(int id)
@@ -41,6 +39,6 @@ public class UserProvider(IMapper mapper, AppDbContext dbContext)
     var query = _dbContext.Users
       .AsNoTracking()
       .Where(m => m.Id == id);
-    return await _mapper.ProjectTo<UserInfoDto>(query).FirstOrDefaultAsync();
+    return await query.SelectUserInfo().FirstOrDefaultAsync();
   }
 }

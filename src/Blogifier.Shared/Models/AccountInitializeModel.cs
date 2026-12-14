@@ -4,6 +4,8 @@ namespace Blogifier.Shared;
 
 public class AccountInitializeModel : AccountRegisterModel
 {
+  [DataType(DataType.Password)]
+  public string? SetupKey { get; set; }
   [Required]
   public string Title { get; set; } = default!;
   [Required]

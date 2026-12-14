@@ -10,7 +10,7 @@ namespace Blogifier.Interfaces;
 
 [Route("api/storage")]
 [ApiController]
-[Authorize]
+[Authorize(Policy = BlogifierConstant.AdminPolicy)]
 public class StorageController(
   IStorageProvider storageProvider,
   StorageManager storageManager) : ControllerBase

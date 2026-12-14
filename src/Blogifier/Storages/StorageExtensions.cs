@@ -1,4 +1,3 @@
-using AutoMapper;
 using Blogifier.Data;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.Extensions.Configuration;
@@ -17,7 +16,6 @@ public static class StorageExtensions
   {
     services.AddScoped<IStorageProvider>(sp =>
     {
-      var mapper = sp.GetRequiredService<IMapper>();
       var dbContext = sp.GetRequiredService<AppDbContext>();
       var section = configuration.GetSection("Blogifier:Minio");
       var enable = section.GetValue<bool>("Enable");
@@ -25,13 +23,13 @@ public static class StorageExtensions
       {
         var logger = sp.GetRequiredService<ILogger<StorageMinioProvider>>();
         var httpClientFactory = sp.GetRequiredService<IHttpClientFactory>();
-        return new StorageMinioProvider(logger, mapper, dbContext, httpClientFactory, section);
+        return new StorageMinioProvider(logger, dbContext, httpClientFactory, section);
       }
       else
       {
         var logger = sp.GetRequiredService<ILogger<StorageLocalProvider>>();
         var hostEnvironment = sp.GetRequiredService<IHostEnvironment>();
-        return new StorageLocalProvider(logger, mapper, dbContext, hostEnvironment);
+        return new StorageLocalProvider(logger, dbContext, hostEnvironment);
       }
     });
     services.AddScoped<StorageManager>();

@@ -1,4 +1,3 @@
-using AutoMapper;
 using Blogifier.Blogs;
 using Blogifier.Shared;
 using Microsoft.AspNetCore.Mvc;
@@ -10,11 +9,9 @@ namespace Blogifier.Controllers;
 
 public class ErrorController(
   ILogger<ErrorController> logger,
-  IMapper mapper,
   MainMamager mainMamager) : Controller
 {
   protected readonly ILogger _logger = logger;
-  protected readonly IMapper _mapper = mapper;
   protected readonly MainMamager _mainMamager = mainMamager;
 
   [Route("404")]

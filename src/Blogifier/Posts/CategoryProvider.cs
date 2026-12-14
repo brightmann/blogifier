@@ -27,6 +27,7 @@ public class CategoryProvider(AppDbContext dbContext) : AppProvider<Category, in
   public async Task<List<CategoryItemDto>> GetItemsExistPostAsync() =>
     await _dbContext.PostCategories
       .Include(pc => pc.Category)
+      .Where(pc => pc.Post.State >= PostState.Release)
       .GroupBy(m => new { m.Category.Id, m.Category.Content, m.Category.Description })
       .Select(m => new CategoryItemDto
       {

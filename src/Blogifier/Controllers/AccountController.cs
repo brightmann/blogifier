@@ -3,7 +3,12 @@ using Blogifier.Identity;
 using Blogifier.Shared;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
+using System;
+using System.Security.Cryptography;
+using System.Text;
+using System.Threading;
 using System.Linq;
 using System.Threading.Tasks;
 
@@ -14,12 +19,15 @@ public class AccountController(
   ILogger<AccountController> logger,
   UserManager userManager,
   SignInManager signInManager,
-  BlogManager blogManager) : Controller
+  BlogManager blogManager,
+  IConfiguration configuration) : Controller
 {
   protected readonly ILogger _logger = logger;
   protected readonly UserManager _userManager = userManager;
   protected readonly SignInManager _signInManager = signInManager;
   protected readonly BlogManager _blogManager = blogManager;
+  private static readonly SemaphoreSlim SetupLock = new(1, 1);
+  private readonly string? _setupKey = configuration["Blogifier:SetupKey"];
 
   [HttpGet]
   [HttpPost]
@@ -35,6 +43,7 @@ public class AccountController(
   }
 
   [HttpPost("login")]
+  [ValidateAntiForgeryToken]
   public async Task<IActionResult> LoginForm([FromForm] AccountLoginModel model)
   {
     if (ModelState.IsValid)
@@ -46,8 +55,8 @@ public class AccountController(
         if (result.Succeeded)
         {
           _logger.LogInformation("User logged in.");
-          if (string.IsNullOrEmpty(model.RedirectUri)) return LocalRedirect("~/");
-          return Redirect(model.RedirectUri);
+          if (!Url.IsLocalUrl(model.RedirectUri)) return LocalRedirect("~/");
+          return LocalRedirect(model.RedirectUri!);
         }
       }
     }
@@ -65,6 +74,7 @@ public class AccountController(
   }
 
   [HttpPost("register")]
+  [ValidateAntiForgeryToken]
   public async Task<IActionResult> RegisterForm([FromForm] AccountRegisterModel model)
   {
     if (ModelState.IsValid)
@@ -98,13 +108,39 @@ public class AccountController(
     if (await _blogManager.AnyAsync())
       return RedirectToAction("login", routeValues: parameter);
 
+    if (string.IsNullOrWhiteSpace(_setupKey)) return NotFound();
+
     var model = new AccountInitializeModel { RedirectUri = parameter.RedirectUri };
     return View($"~/Views/Themes/{BlogifierConstant.DefaultTheme}/initialize.cshtml", model);
   }
 
   [HttpPost("initialize")]
+  [ValidateAntiForgeryToken]
   public async Task<IActionResult> InitializeForm([FromForm] AccountInitializeModel model)
   {
+    if (string.IsNullOrWhiteSpace(_setupKey)) return NotFound();
+    if (string.IsNullOrEmpty(model.SetupKey) || model.SetupKey.Length > 128 ||
+        !CryptographicOperations.FixedTimeEquals(
+          SHA256.HashData(Encoding.UTF8.GetBytes(_setupKey)),
+          SHA256.HashData(Encoding.UTF8.GetBytes(model.SetupKey))))
+      return NotFound();
+
+    // The launch uses one instance; serialize the first-admin check and creation there.
+    await SetupLock.WaitAsync(HttpContext.RequestAborted);
+    try
+    {
+      return await CompleteSetupAsync(model);
+    }
+    finally
+    {
+      SetupLock.Release();
+    }
+  }
+
+  private async Task<IActionResult> CompleteSetupAsync(AccountInitializeModel model)
+  {
+    ModelState.Remove(nameof(AccountInitializeModel.SetupKey));
+    model.SetupKey = null;
     if (await _blogManager.AnyAsync())
       return RedirectToAction("login", routeValues: new AccountModel { RedirectUri = model.RedirectUri });
 
@@ -157,6 +193,7 @@ public class AccountController(
 
   [Authorize]
   [HttpPost("profile")]
+  [ValidateAntiForgeryToken]
   public async Task<IActionResult> ProfileForm([FromForm] AccountProfileEditModel model)
   {
     if (ModelState.IsValid)
@@ -196,6 +233,7 @@ public class AccountController(
 
   [Authorize]
   [HttpPost("password")]
+  [ValidateAntiForgeryToken]
   public async Task<IActionResult> Password([FromForm] AccountProfilePasswordModel model)
   {
     if (ModelState.IsValid)

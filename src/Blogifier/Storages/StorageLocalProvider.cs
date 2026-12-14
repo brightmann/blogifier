@@ -1,4 +1,3 @@
-using AutoMapper;
 using Blogifier.Data;
 using Blogifier.Shared;
 using Microsoft.EntityFrameworkCore;
@@ -14,12 +13,10 @@ namespace Blogifier.Storages;
 
 public class StorageLocalProvider(
   ILogger<StorageLocalProvider> logger,
-  IMapper mapper,
   AppDbContext dbContext,
   IHostEnvironment hostEnvironment) : AppProvider<Storage, int>(dbContext), IStorageProvider
 {
   private readonly ILogger _logger = logger;
-  private readonly IMapper _mapper = mapper;
   private readonly string _pathLocalRoot = Path.Combine(hostEnvironment.ContentRootPath, BlogifierConstant.StorageLocalRoot);
 
   public Task<bool> ExistsAsync(string slug) => throw new NotImplementedException();
@@ -30,7 +27,7 @@ public class StorageLocalProvider(
   public async Task<StorageDto?> GetCheckStoragAsync(string path)
   {
     var query = _dbContext.Storages.AsNoTracking().Where(m => m.Path == path);
-    var storage = await _mapper.ProjectTo<StorageDto>(query).FirstOrDefaultAsync();
+    var storage = await query.SelectStorage().FirstOrDefaultAsync();
     var existsing = Exists(path);
     if (storage == null)
     {
@@ -64,7 +61,7 @@ public class StorageLocalProvider(
       Type = StorageType.Local
     };
     await AddAsync(storage);
-    return _mapper.Map<StorageDto>(storage);
+    return storage.ToStorageDto();
   }
 
   public async Task<StorageDto> AddAsync(DateTime uploadAt, int userid, string path, string fileName, byte[] bytes, string contentType)
@@ -81,7 +78,7 @@ public class StorageLocalProvider(
       Type = StorageType.Local
     };
     await AddAsync(storage);
-    return _mapper.Map<StorageDto>(storage);
+    return storage.ToStorageDto();
   }
 
 

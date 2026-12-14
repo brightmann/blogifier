@@ -8,7 +8,7 @@ using System.Threading.Tasks;
 namespace Blogifier.Interfaces;
 
 [Route("api/import")]
-[Authorize]
+[Authorize(Policy = BlogifierConstant.AdminPolicy)]
 [ApiController]
 public class ImportController(ImportManager importManager) : ControllerBase
 {

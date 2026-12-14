@@ -15,11 +15,11 @@ public class SubscriberController(SubscriberProvider subscriberProvider) : Contr
   private readonly SubscriberProvider _subscriberProvider = subscriberProvider;
 
   [HttpGet("items")]
-  [Authorize]
+  [Authorize(Policy = BlogifierConstant.AdminPolicy)]
   public async Task<IEnumerable<SubscriberDto>> GetItemsAsync() => await _subscriberProvider.GetItemsAsync();
 
   [HttpDelete("{id:int}")]
-  [Authorize]
+  [Authorize(Policy = BlogifierConstant.AdminPolicy)]
   public async Task DeleteAsync([FromRoute] int id) => await _subscriberProvider.DeleteAsync(id);
 
   [HttpPost("apply")]

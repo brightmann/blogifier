@@ -9,7 +9,7 @@ namespace Blogifier.Interfaces;
 
 [Route("api/newsletter")]
 [ApiController]
-[Authorize]
+[Authorize(Policy = BlogifierConstant.AdminPolicy)]
 public class NewsletterController(NewsletterProvider newsletterProvider) : ControllerBase
 {
   private readonly NewsletterProvider _newsletterProvider = newsletterProvider;

@@ -8,7 +8,7 @@ namespace Blogifier.Interfaces;
 
 [Route("api/analytics")]
 [ApiController]
-[Authorize]
+[Authorize(Policy = BlogifierConstant.AdminPolicy)]
 public class AnalyticsController(AnalyticsProvider analyticsProvider) : ControllerBase
 {
   private readonly AnalyticsProvider _analyticsProvider = analyticsProvider;

@@ -1,4 +1,3 @@
-using AutoMapper;
 using Blogifier.Blogs;
 using Blogifier.Posts;
 using Blogifier.Shared;
@@ -11,12 +10,10 @@ namespace Blogifier.Controllers;
 [Route("post")]
 public class PostController(
   ILogger<PageController> logger,
-  IMapper mapper,
   MainMamager mainMamager,
   PostManager postManager) : Controller
 {
   protected readonly ILogger _logger = logger;
-  protected readonly IMapper _mapper = mapper;
   protected readonly MainMamager _mainMamager = mainMamager;
   protected readonly PostManager _postManager = postManager;
 
@@ -25,9 +22,9 @@ public class PostController(
   {
     var main = await _mainMamager.GetAsync();
     var postSlug = await _postManager.GetToHtmlAsync(slug);
-    if (postSlug.Post.State == PostState.Draft)
+    if (postSlug.Post.State < PostState.Release)
     {
-      if (User.Identity == null || User.FirstUserId() != postSlug.Post.User.Id)
+      if (User.Identity?.IsAuthenticated != true || User.FirstUserId() != postSlug.Post.User.Id)
         return Redirect("~/404");
     }
     else if (postSlug.Post.PostType == PostType.Page)

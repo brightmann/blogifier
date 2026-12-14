@@ -1,4 +1,3 @@
-using AutoMapper;
 using Blogifier.Caches;
 using Blogifier.Identity;
 using Blogifier.Posts;
@@ -14,13 +13,11 @@ using System.Threading.Tasks;
 namespace Blogifier.Blogs;
 
 public class MainMamager(
-  IMapper mapper,
   IDistributedCache distributedCache,
   IHttpContextAccessor httpContextAccessor,
   BlogManager blogManager,
   CategoryProvider categoryProvider)
 {
-  private readonly IMapper _mapper = mapper;
   private readonly IDistributedCache _distributedCache = distributedCache;
   private readonly IHttpContextAccessor _httpContextAccessor = httpContextAccessor;
   private readonly BlogManager _blogManager = blogManager;
@@ -29,7 +26,7 @@ public class MainMamager(
   public async Task<MainDto> GetAsync()
   {
     var blog = await _blogManager.GetAsync();
-    var main = _mapper.Map<MainDto>(blog);
+    var main = blog.ToMainDto();
     main.Categories = await GetCategoryItemesAsync();
     var httpContext = _httpContextAccessor.HttpContext;
     if (httpContext != null)

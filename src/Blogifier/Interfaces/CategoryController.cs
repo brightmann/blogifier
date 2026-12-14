@@ -9,7 +9,7 @@ using System.Threading.Tasks;
 namespace Blogifier.Interfaces;
 
 [Route("api/category")]
-[Authorize]
+[Authorize(Policy = BlogifierConstant.AdminPolicy)]
 [ApiController]
 public class CategoryController(CategoryProvider categoryProvider) : ControllerBase
 {

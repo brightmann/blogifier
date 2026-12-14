@@ -8,7 +8,7 @@ namespace Blogifier.Interfaces;
 
 [Route("api/mail")]
 [ApiController]
-[Authorize]
+[Authorize(Policy = BlogifierConstant.AdminPolicy)]
 public class MailController(EmailManager emailManager) : ControllerBase
 {
   private readonly EmailManager _emailManager = emailManager;

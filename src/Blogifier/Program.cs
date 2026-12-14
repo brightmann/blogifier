@@ -7,6 +7,7 @@ using Blogifier.Newsletters;
 using Blogifier.Options;
 using Blogifier.Posts;
 using Blogifier.Shared.Resources;
+using Blogifier.Shared;
 using Blogifier.Storages;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.HttpOverrides;
@@ -40,7 +41,9 @@ builder.Services.AddCache(builder.Environment, builder.Configuration);
 builder.Services.AddIdentity();
 builder.Services.AddAuthentication(IdentityConstants.ApplicationScheme)
   .AddIdentityCookies();
-builder.Services.AddAuthorization();
+builder.Services.AddAuthorization(options =>
+  options.AddPolicy(BlogifierConstant.AdminPolicy, policy => policy.RequireAuthenticatedUser()
+    .RequireClaim(BlogifierClaimTypes.Type, ((int)UserType.Administrator).ToString())));
 
 builder.Services.AddStorageStaticFiles(builder.Configuration);
 
@@ -91,7 +94,6 @@ builder.Services.AddControllersWithViews()
     options.DataAnnotationLocalizerProvider =
       (type, factory) => factory.Create(typeof(Resource)));
 builder.Services.AddRazorPages().AddViewLocalization();
-builder.Services.AddAutoMapper(typeof(Program));
 
 var app = builder.Build();
 

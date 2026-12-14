@@ -1,4 +1,3 @@
-using AutoMapper;
 using Blogifier.Caches;
 using Blogifier.Options;
 using Blogifier.Posts;
@@ -17,7 +16,6 @@ namespace Blogifier.Newsletters;
 
 public class EmailManager(
   ILogger<EmailManager> logger,
-  IMapper mapper,
   MarkdigProvider markdigProvider,
   OptionProvider optionProvider,
   PostProvider postProvider,
@@ -25,7 +23,6 @@ public class EmailManager(
   SubscriberProvider subscriberProvider)
 {
   private readonly ILogger _logger = logger;
-  private readonly IMapper _mapper = mapper;
   private readonly MarkdigProvider _markdigProvider = markdigProvider;
   private readonly OptionProvider _optionProvider = optionProvider;
   private readonly PostProvider _postProvider = postProvider;
@@ -68,7 +65,7 @@ public class EmailManager(
     if (value != null)
     {
       var data = JsonSerializer.Deserialize<MailSettingData>(value);
-      return _mapper.Map<MailSettingDto>(data);
+      return data?.ToMailSettingDto();
     }
     return null;
   }
@@ -76,7 +73,7 @@ public class EmailManager(
   public async Task PutSettingsAsync(MailSettingDto input)
   {
     var key = CacheKeys.BlogMailData;
-    var data = _mapper.Map<MailSettingData>(input);
+    var data = input.ToMailSettingData();
     var value = JsonSerializer.Serialize(data);
     await _optionProvider.SetValue(key, value);
   }

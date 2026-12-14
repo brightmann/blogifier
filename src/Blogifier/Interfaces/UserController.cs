@@ -1,5 +1,6 @@
 using Blogifier.Identity;
 using Blogifier.Shared;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using System.Collections.Generic;
 using System.Linq;
@@ -9,6 +10,7 @@ namespace Blogifier.Interfaces;
 
 [Route("api/user")]
 [ApiController]
+[Authorize(Policy = BlogifierConstant.AdminPolicy)]
 public class UserController(UserProvider userProvider) : ControllerBase
 {
   private readonly UserProvider _userProvider = userProvider;

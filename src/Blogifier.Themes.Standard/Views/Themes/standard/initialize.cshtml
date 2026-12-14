@@ -19,6 +19,10 @@
 <form method="post" asp-controller="account" asp-action="initialize">
   <input type="hidden" asp-for="RedirectUri" />
   <div class="form-floating form-item">
+    <input asp-for="SetupKey" type="password" class="form-control" placeholder="Setup key" autocomplete="off" required>
+    <label asp-for="SetupKey">Setup key</label>
+  </div>
+  <div class="form-floating form-item">
     <input id="title" asp-for="Title" class="form-control" type="text" placeholder="@_localizer["title"]" autofocus>
     <label for="title">@_localizer["title"]</label>
     <span class="validation-message" asp-validation-for="Title"></span>

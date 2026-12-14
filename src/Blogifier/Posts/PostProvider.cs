@@ -1,4 +1,3 @@
-using AutoMapper;
 using Blogifier.Blogs;
 using Blogifier.Data;
 using Blogifier.Extensions;
@@ -15,15 +14,14 @@ using System.Threading.Tasks;
 
 namespace Blogifier.Posts;
 
-public class PostProvider(IMapper mapper, AppDbContext dbContext) : AppProvider<Post, int>(dbContext)
+public class PostProvider(AppDbContext dbContext) : AppProvider<Post, int>(dbContext)
 {
-  private readonly IMapper _mapper = mapper;
 
   public async Task<PostDto> FirstAsync(int id)
   {
     var query = _dbContext.Posts
       .Where(p => p.Id == id);
-    return await _mapper.ProjectTo<PostDto>(query).FirstAsync();
+    return await query.SelectPost().FirstAsync();
   }
 
   public async Task<PostDto> GetAsync(int id)
@@ -31,7 +29,7 @@ public class PostProvider(IMapper mapper, AppDbContext dbContext) : AppProvider<
     var query = _dbContext.Posts
       .AsNoTracking()
       .Where(p => p.Id == id);
-    return await _mapper.ProjectTo<PostDto>(query).FirstAsync();
+    return await query.SelectPost().FirstAsync();
   }
 
   public async Task<IEnumerable<PostDto>> GetAsync()
@@ -40,7 +38,7 @@ public class PostProvider(IMapper mapper, AppDbContext dbContext) : AppProvider<
       .AsNoTracking()
       .Include(pc => pc.User)
       .OrderByDescending(m => m.CreatedAt);
-    return await _mapper.ProjectTo<PostDto>(query).ToListAsync();
+    return await query.SelectPost().ToListAsync();
   }
 
   public async Task<PostSlugDto> GetAsync(string slug)
@@ -48,7 +46,7 @@ public class PostProvider(IMapper mapper, AppDbContext dbContext) : AppProvider<
     var postQuery = _dbContext.Posts
       .Include(m => m.User)
       .Where(p => p.Slug == slug);
-    var post = await _mapper.ProjectTo<PostToHtmlDto>(postQuery).FirstAsync();
+    var post = await postQuery.SelectPostToHtml().FirstAsync();
     post.Views++;
     await _dbContext.SaveChangesAsync();
 
@@ -57,14 +55,14 @@ public class PostProvider(IMapper mapper, AppDbContext dbContext) : AppProvider<
       .Where(m => m.State >= PostState.Release && m.PublishedAt > post.PublishedAt)
       .OrderBy(p => p.PublishedAt);
 
-    var older = await _mapper.ProjectTo<PostItemDto>(olderQuery).FirstOrDefaultAsync();
+    var older = await olderQuery.SelectPostItem().FirstOrDefaultAsync();
 
     var newerQuery = _dbContext.Posts
       .AsNoTracking()
       .Where(m => m.State >= PostState.Release && m.PublishedAt < post.PublishedAt)
       .OrderByDescending(p => p.PublishedAt);
 
-    var newer = await _mapper.ProjectTo<PostItemDto>(newerQuery).FirstOrDefaultAsync();
+    var newer = await newerQuery.SelectPostItem().FirstOrDefaultAsync();
 
     var relatedQuery = _dbContext.Posts
        .AsNoTracking()
@@ -74,7 +72,7 @@ public class PostProvider(IMapper mapper, AppDbContext dbContext) : AppProvider<
     if (older != null) relatedQuery = relatedQuery.Where(m => m.Id != older.Id);
     if (newer != null) relatedQuery = relatedQuery.Where(m => m.Id != newer.Id);
     relatedQuery = relatedQuery.OrderByDescending(p => p.PublishedAt).Take(3);
-    var related = await _mapper.ProjectTo<PostToHtmlDto>(relatedQuery).ToListAsync();
+    var related = await relatedQuery.SelectPostToHtml().ToListAsync();
 
     return new PostSlugDto { Post = post, Older = older, Newer = newer, Related = related };
   }
@@ -89,7 +87,7 @@ public class PostProvider(IMapper mapper, AppDbContext dbContext) : AppProvider<
 
     var total = await query.CountAsync();
     query = query.OrderByDescending(m => m.CreatedAt).Skip(skip).Take(pageSize);
-    var items = await _mapper.ProjectTo<PostItemDto>(query).ToListAsync();
+    var items = await query.SelectPostItem().ToListAsync();
 
     return new PostPagerDto(items, total, page, pageSize);
   }
@@ -104,7 +102,7 @@ public class PostProvider(IMapper mapper, AppDbContext dbContext) : AppProvider<
       .AsSingleQuery()
       .Where(p => p.Slug == slug);
 
-    return await _mapper.ProjectTo<PostEditorDto>(query).FirstAsync();
+    return await query.SelectPostEditor().FirstAsync();
   }
 
   public async Task<List<PostEditorDto>> MatchTitleAsync(IEnumerable<string> titles)
@@ -115,7 +113,7 @@ public class PostProvider(IMapper mapper, AppDbContext dbContext) : AppProvider<
       .ThenInclude(m => m.Category)
       .Where(p => titles.Contains(p.Title));
 
-    return await _mapper.ProjectTo<PostEditorDto>(query).ToListAsync();
+    return await query.SelectPostEditor().ToListAsync();
   }
 
   public async Task<IEnumerable<PostItemDto>> GetAsync(PublishedStatus filter, PostType postType)
@@ -132,7 +130,7 @@ public class PostProvider(IMapper mapper, AppDbContext dbContext) : AppProvider<
       _ => query.OrderByDescending(p => p.PublishedAt).ThenByDescending(p => p.CreatedAt),
     };
 
-    return await _mapper.ProjectTo<PostItemDto>(query).ToListAsync();
+    return await query.SelectPostItem().ToListAsync();
   }
 
   public async Task<PostPagerDto> GetSearchAsync(string term, int page, int pageSize)
@@ -141,10 +139,11 @@ public class PostProvider(IMapper mapper, AppDbContext dbContext) : AppProvider<
      .AsNoTracking()
      .Include(pc => pc.User)
      .Include(pc => pc.PostCategories)
-     .Where(m => m.Title.Contains(term) || m.Description.Contains(term) || m.Content.Contains(term));
+     .Where(m => m.State >= PostState.Release &&
+       (m.Title.Contains(term) || m.Description.Contains(term) || m.Content.Contains(term)));
 
 
-    var posts = await _mapper.ProjectTo<PostItemDto>(query).ToListAsync();
+    var posts = await query.SelectPostItem().ToListAsync();
 
     var postsSearch = new List<PostSearch>();
     var termList = term.ToLower().Split(' ').ToList();
@@ -167,12 +166,12 @@ public class PostProvider(IMapper mapper, AppDbContext dbContext) : AppProvider<
         }
         if (post.Title.ToLower().Contains(termItem))
         {
-          hits = Regex.Matches(post.Title.ToLower(), termItem).Count;
+          hits = Regex.Matches(post.Title.ToLower(), Regex.Escape(termItem)).Count;
           rank += hits * 10;
         }
         if (post.Description.ToLower().Contains(termItem))
         {
-          hits = Regex.Matches(post.Description.ToLower(), termItem).Count;
+          hits = Regex.Matches(post.Description.ToLower(), Regex.Escape(termItem)).Count;
           rank += hits * 3;
         }
         //if (post.Content.ToLower().Contains(termItem))
@@ -208,10 +207,11 @@ public class PostProvider(IMapper mapper, AppDbContext dbContext) : AppProvider<
        .ThenInclude(m => m.Post)
        .ThenInclude(m => m.User)
        .Where(m => m.Content.Contains(category))
-       .SelectMany(pc => pc.PostCategories!, (parent, child) => child.Post);
+       .SelectMany(pc => pc.PostCategories!, (parent, child) => child.Post)
+       .Where(p => p.State >= PostState.Release);
     var total = await query.CountAsync();
     query = query.Skip(skip).Take(pageSize);
-    var items = await _mapper.ProjectTo<PostItemDto>(query).ToListAsync();
+    var items = await query.SelectPostItem().ToListAsync();
 
     return new PostPagerDto(items, total, page, pageSize);
   }
@@ -222,7 +222,7 @@ public class PostProvider(IMapper mapper, AppDbContext dbContext) : AppProvider<
     if ("*".Equals(term, StringComparison.Ordinal))
       query = query.Where(p => p.Title.ToLower().Contains(term.ToLower()));
 
-    return await _mapper.ProjectTo<PostItemDto>(query).ToListAsync();
+    return await query.SelectPostItem().ToListAsync();
   }
 
   public Task StateAsynct(int id, PostState state)
@@ -307,7 +307,7 @@ public class PostProvider(IMapper mapper, AppDbContext dbContext) : AppProvider<
       postsInput.Add(postInput);
     }
     await _dbContext.SaveChangesAsync();
-    return _mapper.Map<IEnumerable<PostEditorDto>>(postsInput);
+    return postsInput.Select(p => p.ToPostEditorDto()).ToList();
   }
 
   public async Task UpdateAsync(PostEditorDto postInput, int userId)

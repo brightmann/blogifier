@@ -1,4 +1,3 @@
-using AutoMapper;
 using Blogifier.Blogs;
 using Blogifier.Data;
 using Blogifier.Shared;
@@ -11,18 +10,17 @@ using System.Threading.Tasks;
 namespace Blogifier.Interfaces;
 
 [ApiController]
-[Authorize]
+[Authorize(Policy = BlogifierConstant.AdminPolicy)]
 [Route("api/blog")]
-public class BlogController(IMapper mapper, BlogManager blogManager) : ControllerBase
+public class BlogController(BlogManager blogManager) : ControllerBase
 {
-  private readonly IMapper _mapper = mapper;
   private readonly BlogManager _blogManager = blogManager;
 
   [HttpGet]
   public async Task<BlogEitorDto> GetAsync()
   {
     var data = await _blogManager.GetAsync();
-    var dataDto = _mapper.Map<BlogEitorDto>(data);
+    var dataDto = data.ToBlogEditorDto();
     return dataDto;
   }
 

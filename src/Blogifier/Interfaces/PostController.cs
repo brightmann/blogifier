@@ -11,7 +11,7 @@ using System.Threading.Tasks;
 namespace Blogifier.Interfaces;
 
 [ApiController]
-[Authorize]
+[Authorize(Policy = BlogifierConstant.AdminPolicy)]
 [Route("api/post")]
 public class PostController(PostProvider postProvider) : ControllerBase
 {

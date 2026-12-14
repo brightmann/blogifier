@@ -1,4 +1,3 @@
-using AutoMapper;
 using Blogifier.Data;
 using Blogifier.Shared;
 using Microsoft.EntityFrameworkCore;
@@ -18,19 +17,16 @@ namespace Blogifier.Storages;
 public class StorageMinioProvider : AppProvider<Storage, int>, IStorageProvider, IDisposable
 {
   private readonly ILogger _logger;
-  private readonly IMapper _mapper;
   private readonly string _bucketName;
   private readonly MinioClient _minioClient;
 
   public StorageMinioProvider(
     ILogger<StorageMinioProvider> logger,
-    IMapper mapper,
     AppDbContext dbContext,
     IHttpClientFactory httpClientFactory,
     IConfigurationSection section) : base(dbContext)
   {
     _logger = logger;
-    _mapper = mapper;
     _bucketName = section.GetValue<string>("BucketName")!;
     _minioClient = new MinioClient()
      .WithEndpoint(section.GetValue<string>("Endpoint")!, section.GetValue<int>("Port"))
@@ -52,13 +48,13 @@ public class StorageMinioProvider : AppProvider<Storage, int>, IStorageProvider,
     if (objectStat == null) return null;
     storage.ContentType = objectStat.ContentType;
     storage.Length = objectStat.Size;
-    return _mapper.Map<StorageDto>(storage);
+    return storage.ToStorageDto();
   }
 
   public async Task<StorageDto?> GetCheckStoragAsync(string path)
   {
     var query = _dbContext.Storages.AsNoTracking().Where(m => m.Path == path);
-    var storage = await _mapper.ProjectTo<StorageDto>(query).FirstOrDefaultAsync();
+    var storage = await query.SelectStorage().FirstOrDefaultAsync();
     throw new NotImplementedException();
   }
 
@@ -83,7 +79,7 @@ public class StorageMinioProvider : AppProvider<Storage, int>, IStorageProvider,
       Type = StorageType.Minio
     };
     await AddAsync(storage);
-    return _mapper.Map<StorageDto>(storage);
+    return storage.ToStorageDto();
   }
 
   public Task<StorageDto> AddAsync(DateTime uploadAt, int userid, string path, string fileName, byte[] bytes, string contentType)

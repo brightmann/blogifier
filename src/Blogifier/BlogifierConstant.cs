@@ -24,6 +24,7 @@ public static class BlogifierConstant
     "bn"
   };
 
+  public const string AdminPolicy = "BlogAdministrator";
   public const string StorageLocalRoot = "App_Data/storages";
   public const string StorageLocalPhysicalRoot = "/data";
   public const string StorageRowPhysicalRoot = "/row";
